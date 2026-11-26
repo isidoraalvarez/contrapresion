@@ -227,3 +227,7 @@ El sistema no reconoce intenciones humanas, gestos ni resistencia física real, 
 - Base técnica: [Tacto](https://github.com/fefeliperoar/tacto), de fefeliperoar (`tacto.js`, `server.js`, `vendor/mqtt.min.js`).
 - Sonidos externos: [Ver tabla de sonidos](#sonidos-externos-autoría-y-licencia).
 - El POC es una institución ficticia. Los textos de carteles, muros y cinemática se configuran en `CONFIG` (`script.js`).
+
+# Video de uso
+
+https://youtube.com/shorts/5jhIrP6DK_k?feature=share
