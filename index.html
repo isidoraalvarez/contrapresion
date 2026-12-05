@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <!-- el "?v=" obliga al navegador a bajar la versión nueva (si no, puede usar una copia guardada vieja).
      Al cambiar el juego, súbele el número aquí y en control.html -->
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="pantalla grano">
   <canvas id="escena" aria-label="Calle de Santiago: tres personas corren hacia el horizonte perseguidas por un carro lanzaaguas"></canvas>
@@ -41,28 +41,8 @@
     <span id="volValor">80 %</span>
   </div>
 
-  <!-- 0 · inicio: el primer clic también habilita el sonido -->
-  <section id="inicio" class="capa" aria-labelledby="tInicio">
-    <div class="bloque">
-      <h1 id="tInicio" class="marca"><span class="contra">Contra</span><br><span class="presion">presión</span></h1>
-      <div class="cinta" aria-hidden="true" style="width:100%"></div>
-      <p>Personas corren por la Alameda. Otra, desde un carro lanzaaguas, sopla. De 2 a 4 teléfonos, una pantalla. Sube el volumen.</p>
-      <button class="boton" id="btnInicio">Comenzar</button>
-      <small class="version">versión 11-11 sonidos10</small>
-    </div>
-  </section>
-
-  <!-- 1 · cinemática -->
-  <section id="cine" class="capa" hidden aria-live="polite">
-    <div class="placa" id="cinePlaca"></div>
-  </section>
-  <button id="saltar" hidden aria-label="Mantén apretado 3 segundos para saltar la cinemática">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><circle class="fondo" cx="17" cy="17" r="14"/><circle class="avance" id="saltarAvance" cx="17" cy="17" r="14"/></svg>
-    <span>Mantén <b>espacio</b> 3 s<br>para saltar</span>
-  </button>
-
-  <!-- 2 · sala: cuatro puestos -->
-  <section id="sala" class="capa" hidden aria-labelledby="tSala">
+  <!-- 1 · sala: cuatro puestos y el QR. El juego abre aquí; el primer clic habilita el sonido -->
+  <section id="sala" class="capa" aria-labelledby="tSala">
     <div class="hoja">
       <div class="cabeza">
         <h2 id="tSala" class="marca"><span class="contra">Contra</span><span class="presion">presión</span></h2>
@@ -82,8 +62,14 @@
         <div class="sala-id">sala <b id="salaId">——</b> <button class="boton sec" id="btnNuevaSala">nueva sala</button> <span id="conexion">conectando…</span></div>
         <div class="faltan" id="faltan" role="status">Se necesitan al menos dos jugadores</div>
         <div class="aviso" id="avisoQR"></div>
+        <small class="version">versión 12-12 sonidos10</small>
       </div>
     </div>
+  </section>
+
+  <!-- 2 · premisa: aparece al salir a la calle, avanza sola y no se puede saltar -->
+  <section id="cine" class="capa" hidden aria-live="polite">
+    <div class="placa" id="cinePlaca"></div>
   </section>
 
   <!-- 3 · placas de nivel y de resultado -->
@@ -91,6 +77,6 @@
 
 <script src="config.js?v=10"></script>
 <script src="tacto.js?v=10"></script>
-<script src="script.js?v=10"></script>
+<script src="script.js?v=12"></script>
 </body>
 </html>
