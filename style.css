@@ -58,29 +58,25 @@ body.pantalla { overflow: hidden; }
 .capa { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: auto;
   padding: 28px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px)); }
 
-/* ---------- 0. inicio ---------- */
-#inicio { background: rgba(7,8,13,.9); }
-#inicio .bloque { display: grid; gap: 22px; justify-items: start; width: min(760px, 100%); }
-#inicio .marca { font-size: clamp(72px, 15vw, 190px); }
-#inicio p { margin: 0; color: var(--cal-mut); max-width: 52ch; }
-#inicio .version { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--cal-mut); opacity: .6; }   /* para confirmar que se cargó la versión nueva */
+/* ---------- botones y versión ---------- */
+.version { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--cal-mut); opacity: .6; }   /* para confirmar que se cargó la versión nueva */
 .boton { font-family: var(--stencil); font-weight: 900; font-size: 32px; text-transform: uppercase; background: var(--cal); color: var(--noche); padding: 10px 28px; }
 .boton.sec { background: transparent; color: var(--cal); border: 2px solid var(--linea); font-size: 22px; padding: 8px 18px; }
 
-/* ---------- 1. cinemática ---------- */
+/* ---------- premisa (cinemática): sin botón de saltar, no recibe clics ---------- */
 #cine { background: transparent; pointer-events: none; }
 #cine .placa { width: min(900px, 100%); display: grid; gap: 16px; }
 #cine .fecha { font-family: var(--mono); font-size: clamp(13px, 1.6vw, 18px); letter-spacing: .3em; text-transform: uppercase; color: var(--valla); }
 #cine .texto { font-family: var(--stencil); font-weight: 900; text-transform: uppercase; font-size: clamp(38px, 7vw, 104px); line-height: .9; text-wrap: balance; text-shadow: 0 4px 0 #000; }
 #cine .nota { font-size: clamp(13px, 1.4vw, 16px); color: var(--cal-mut); max-width: 60ch; }
-#cine .placa > * { animation: entra .9s cubic-bezier(.2,.7,.2,1) both; }
-#cine .placa > *:nth-child(2) { animation-delay: .25s; } #cine .placa > *:nth-child(3) { animation-delay: .6s; }
-@keyframes entra { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
-#saltar { position: fixed; z-index: 30; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px;
-  background: rgba(7,8,13,.75); border: 1px solid var(--linea); padding: 10px 14px 10px 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cal-mut); user-select: none; -webkit-user-select: none; touch-action: none; }
-#saltar svg { width: 34px; height: 34px; transform: rotate(-90deg); }
-#saltar circle { fill: none; stroke-width: 4; }
-#saltar .fondo { stroke: var(--linea); } #saltar .avance { stroke: var(--valla); stroke-dasharray: 88; stroke-dashoffset: 88; }
+/* frases completas con un fundido rápido de 0,3 s, casi juntas (CONFIG.lectura.entrada considera este tiempo) */
+#cine .placa > * { animation: entra .3s ease-out both; }
+#cine .placa > *:nth-child(2) { animation-delay: .1s; } #cine .placa > *:nth-child(3) { animation-delay: .2s; }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+/* palabras clave: amarillo valla, para leer la placa de un vistazo */
+#cine .clave { color: var(--valla); font-weight: inherit; }
+#cine .nota { font-size: clamp(15px, 1.6vw, 19px); }
+#cine .nota .clave { font-weight: 700; }
 
 /* ---------- 2. sala (lobby) ---------- */
 #sala { background: radial-gradient(ellipse at 50% 120%, rgba(232,32,42,.2), transparent 60%), rgba(7,8,13,.9); }
@@ -211,8 +207,6 @@ body.pantalla { overflow: hidden; }
 #volValor { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 #hud .abajo { padding-right: 250px; }
 @media (max-width: 700px) { #volRango { width: 70px; } #volValor { display: none; } #hud .abajo { padding-right: 150px; } }
-/* durante la cinemática el botón de saltar ocupa la esquina: el volumen sube */
-body:has(#saltar:not([hidden])) #volumen { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
 /* sello DETENIDO: aparece arriba, sobre la escena, sin tapar a quien sigue corriendo */
 #sellos { position: fixed; z-index: 15; top: 96px; left: 0; right: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
