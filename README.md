@@ -39,9 +39,9 @@ Hoy sube la bencina, se recortan beneficios sociales, recortes en la salud y los
 
 ### Cómo se juega
 
-> **Inicio y cinemática.** Unas placas cuentan el contexto: el alza de 30 pesos del Metro, las evasiones, la marcha del 25 de octubre, Plaza Italia que pasa a llamarse Plaza Dignidad. Después viene el giro: el país que pidió dignidad votó por el orden, sube la bencina, se recortan beneficios… y tres personas corren por la Alameda por haber mandado un meme burlándose del gobierno. Se puede saltar, pero hay que mantener apretado 3 segundos: saltarse la historia cuesta un esfuerzo.
+> **Sala.** El juego abre directo aquí. Todos escanean **un solo QR** y escriben su **apodo**. La pantalla sortea los puestos: Ciudadano 1, 2, 3 o POC. Se necesitan **al menos 2 teléfonos**: siempre hay un POC y de 1 a 3 ciudadanos; con dos teléfonos, uno es sí o sí el POC y el otro un ciudadano. **No se puede jugar de a uno**: el botón para salir a la calle queda bloqueado hasta que entren dos teléfonos. Los puestos sin teléfono no corren.
 
-> **Sala.** Todos escanean **un solo QR** y escriben su **apodo**. La pantalla sortea los puestos: Ciudadano 1, 2, 3 o POC. Se necesitan **al menos 2 teléfonos**: siempre hay un POC y de 1 a 3 ciudadanos; con dos teléfonos, uno es sí o sí el POC y el otro un ciudadano. **No se puede jugar de a uno**: el botón para salir a la calle queda bloqueado hasta que entren dos teléfonos. Los puestos sin teléfono no corren.
+> **Premisa.** Al salir a la calle, unas placas cuentan el contexto: el alza de 30 pesos del Metro, las evasiones, la marcha del 25 de octubre, Plaza Italia que pasa a llamarse Plaza Dignidad. Después viene el giro: el país que pidió dignidad votó por el orden, sube la bencina, se recortan beneficios… y tres personas corren por la Alameda por haber mandado un meme burlándose del gobierno. **No se puede saltar**: todos ven el contexto antes de correr. Para que no pierda la atención dura cerca de un minuto: las frases entran completas, las palabras clave van en amarillo y cada placa dura según cuánto texto tiene. Al terminar parte el nivel 1. Se muestra una vez por sala: si pierden y vuelven a salir, van directo a la carrera.
 
 > **Carrera.** Avance automático por tres niveles. Cada ciudadano tiene vida propia. si choca con un obstáculo aparece "¡Alcanzado!" y sale de la ronda, pero los demás siguen.
 
@@ -141,7 +141,7 @@ El juego usa un broker propio en **EMQX Cloud** (Serverless), siguiendo la guía
 ### Archivos
 
 ```
-index.html     pantalla compartida: inicio, cinemática, sala con QR, HUD, placas, volumen
+index.html     pantalla compartida: sala con QR, premisa, HUD, placas, volumen
 style.css      identidad gráfica (pantalla y teléfono)
 script.js      el juego: CONFIG, teléfonos, audio, flujo, simulación y dibujo
 control.html   página del teléfono: apodo, sala, permisos
@@ -180,7 +180,7 @@ Los 10 sonidos sintetizados se generan con "herramientas/sintetizar_sonidos.py" 
 | Archivo en `sonidos/` | Sonido original | Autor | Origen | Licencia | Uso en el juego |
 |---|---|---|---|---|---|
 | `protesta.wav` | "Protesting Crowd, Climate Strike, Guildford, 01-01" | InspectorJ | [Freesound](https://freesound.org/people/InspectorJ/sounds/485621/) | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | La calle de fondo durante toda la partida (bucle), junto al cacerolazo. Es la voz colectiva: su volumen depende de cuántas personas siguen corriendo y de cuántos escudos están arriba. Renombrado y convertido a 16 bits mono. |
-| `cacerola.wav` | "Casserole #1" | Joseph SARDIN | [BigSoundBank](https://bigsoundbank.com/casserole-1-s2956.html) | CC0 (dominio público) | Cacerolazo de fondo en bucle durante la carrera y golpes de cacerola cada 100 m, por cada estrella, en la cinemática y cuando todos los escudos están arriba. Renombrado y convertido a 16 bits. |
+| `cacerola.wav` | "Casserole #1" | Joseph SARDIN | [BigSoundBank](https://bigsoundbank.com/casserole-1-s2956.html) | CC0 (dominio público) | Cacerolazo de fondo en bucle durante la carrera y golpes de cacerola cada 100 m, por cada estrella y cuando todos los escudos están arriba. Renombrado y convertido a 16 bits. |
 | `sirena.wav` | "VEHSirn_Police Car Siren.Synthesized.Dry 1_EM.wav" | newlocknew | [Freesound](https://freesound.org/people/newlocknew/sounds/692524/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Sirena del carro durante la carrera; sube cuando el POC enciende las balizas. Renombrado. |
 | `silbato.wav` | "referee_whistle_01.wav" | joedeshon | [Freesound](https://freesound.org/people/joedeshon/sounds/78508/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Pito al partir, cuando alguien queda fuera y cuando el estanque se llena. Renombrado. |
 | `pasos.mp3` | "180904-woodland04 run steps skip jump clip" | martian (Freesound), publicado en Pixabay por freesound_community | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-180904-woodland04-run-steps-skip-jump-clip-47486/) | [Pixabay Content License](https://pixabay.com/service/license-summary/) | Pasos de carrera en bucle mientras corren; más fuertes con más gente y más rápidos con más velocidad. Renombrado. |
