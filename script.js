@@ -14,7 +14,7 @@
  *   2. TELÉFONOS (MQTT)    asignación de puestos y lectura de canales
  *   3. TECLADO Y RATÓN
  *   4. AUDIO
- *   5. ESTADO Y FLUJO      inicio → cinemática → sala → nivel → resultado
+ *   5. ESTADO Y FLUJO      sala (QR) → premisa (no se salta) → nivel → resultado
  *   6. SIMULACIÓN
  *   7. DIBUJO
  *   8. ARRANQUE
@@ -41,7 +41,11 @@ const CONFIG = {
   duracionAgachado: 0.9,      // segundos que queda agachado tras deslizar un dedo hacia abajo
   volumenProtesta: 0.85,      // volumen de la multitud protestando (InspectorJ, Freesound), la calle de fondo (0–1)
   llenadoPorSacudida: 0.07,   // cada sacudida del teléfono del POC llena esto del estanque (~15 sacudidas = lleno)
-  saltarCinematica: 3,        // segundos que hay que mantener apretado para saltar la cinemática
+  // Ritmo de lectura de la premisa (no se puede saltar). Cada placa dura:
+  //   entrada (lo que tardan en aparecer las líneas) + palabras ÷ (ppm / 60) + pausa antes de la siguiente.
+  //   Las frases entran completas con un fundido de 0,3 s y las palabras clave van resaltadas, así se leen de un vistazo.
+  //   A 250 palabras por minuto, una placa de 20 palabras queda ~6 s en pantalla. Toda la premisa dura ~55 s.
+  lectura: { ppm: 250, entrada: 0.5, pausa: 1, minimo: 2.5 },
   esperaDerrota: 3,           // segundos que se ve "Protesta disuelta" antes de volver a la sala con nuevo sorteo
   esperaFinal: 12,            // segundos que se ve "Llegaron a La Moneda" antes de volver a la sala con nuevo sorteo
   esperaSiguiente: 7,         // segundos que se muestran las estrellas antes de pasar al siguiente nivel
@@ -77,18 +81,19 @@ const CONFIG = {
       cielo: 'gris', hito: 'moneda', ambiente: null,
     },
   ],
-  // Cinemática: cada placa dura `s` segundos.
+  // Premisa (cinemática): la duración de cada placa se calcula con `lectura` según cuántas palabras tiene.
+  // Para fijarla a mano, agrega `s: segundos` a la placa. Las *palabras entre asteriscos* se resaltan en amarillo.
   cinematica: [
-    { s: 4.5, fecha: 'Santiago de Chile', texto: '18 de octubre de 2019' },
-    { s: 6, fecha: 'Metro de Santiago', texto: 'El pasaje sube 30 pesos.', nota: 'Estudiantes secundarios saltan los torniquetes. En los muros aparece una palabra: EVADE.' },
-    { s: 6.5, fecha: '25 de octubre de 2019', texto: 'Más de un millón de personas en la calle.', nota: 'Una de las marchas más grandes de la historia de Chile. En los carteles se lee: «No son 30 pesos, son 30 años».' },
-    { s: 6, fecha: 'Plaza Italia → Plaza Dignidad', texto: 'La plaza cambia de nombre.', nota: 'Cada tarde llegan el agua, el gas y las luces. El carro lanzaaguas se vuelve parte del paisaje.' },
+    { fecha: 'Santiago de Chile', texto: '*18 de octubre* de 2019' },
+    { fecha: 'Metro de Santiago', texto: 'El pasaje sube *30 pesos*.', nota: 'Estudiantes secundarios *saltan los torniquetes*. En los muros aparece una palabra: *EVADE*.' },
+    { fecha: '25 de octubre de 2019', texto: 'Más de *un millón* de personas en la calle.', nota: 'Una de las marchas más grandes de la historia de Chile. En los carteles: *«No son 30 pesos, son 30 años»*.' },
+    { fecha: 'Plaza Italia → Plaza Dignidad', texto: 'La plaza *cambia de nombre*.', nota: 'Cada tarde llegan *el agua, el gas y las luces*. El carro lanzaaguas se vuelve parte del paisaje.' },
     // la ironía: de la revuelta por una vida digna al voto por "el orden", y lo que vino después
-    { s: 6.5, fecha: 'Unos años después', texto: 'El país que salió a pedir dignidad votó por el orden.', nota: 'Vueltas que da la vida. Los muros se pintaron de gris.' },
-    { s: 6, fecha: 'Hoy', texto: 'Sube la bencina. Se recortan los beneficios.', nota: 'Todo va a estar bien. Eso dicen los carteles.' },
-    { s: 6, fecha: 'Ahora', texto: 'Tres personas corren por la Alameda.', nota: '¿Qué hicieron? Mandaron un meme burlándose del gobierno.' },
-    { s: 6.5, fecha: 'Ahora', texto: 'No es el crimen del siglo.', nota: 'Igual viene el agua detrás. Si una cae, las otras siguen. Mientras una llegue, la voz sigue viva.' },
-    { s: 4, titulo: true },
+    { fecha: 'Unos años después', texto: 'El país que pidió *dignidad* votó por *el orden*.', nota: 'Vueltas que da la vida. Los muros se pintaron de *gris*.' },
+    { fecha: 'Hoy', texto: 'Sube la *bencina*. Se recortan los *beneficios*.', nota: '*Todo va a estar bien.* Eso dicen los carteles.' },
+    { fecha: 'Ahora', texto: '*Tres personas* corren por la Alameda.', nota: '¿Qué hicieron? Mandaron *un meme* burlándose del gobierno.' },
+    { fecha: 'Ahora', texto: 'No es el *crimen del siglo*.', nota: 'Igual viene *el agua* detrás. Si una cae, las otras siguen. *Mientras una llegue, la voz sigue viva.*' },
+    { s: 2.5, titulo: true },
   ],
 };
 const COLORES = ['#e8202a', '#3d8bff', '#22c16b'];
@@ -207,7 +212,8 @@ function ordenar(puesto, msg, cada = 0) { // la pantalla le habla al teléfono: 
 // ============================ 3. TECLADO (solo la pantalla: sonido, cinemática, sala) ============================
 // Los jugadores se juegan SOLO con el teléfono. El teclado del computador no controla a nadie.
 const teclas = new Set();
-let saltarCine = 0;
+// el navegador solo deja sonar el audio después de un gesto: el primer clic o tecla en la sala lo habilita
+['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.iniciar(), { once: true }));
 addEventListener('keydown', e => {
   if (e.target.matches && e.target.matches('input')) return;
   if (e.code === 'Space') e.preventDefault();
@@ -219,15 +225,11 @@ addEventListener('keydown', e => {
   if (estado.pausa && e.code === 'KeyR') reanudar(0);
   if (estado.pausa && e.code === 'Escape') volverASala();
   if (e.code === 'Enter' && estado.fase === 'sala') salirALaCalle();
-  if (e.code === 'Enter' && estado.fase === 'inicio') $('#btnInicio').click();
+  // durante la premisa ninguna tecla la adelanta ni la salta
 });
 addEventListener('keyup', e => teclas.delete(e.code));
 addEventListener('blur', () => teclas.clear());
 const cv = $('#escena');
-// saltar la cinemática: mantener espacio / Enter / el botón
-const btnSaltar = $('#saltar');
-btnSaltar.addEventListener('pointerdown', e => { btnSaltar.setPointerCapture(e.pointerId); btnSaltar._abajo = true; });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => btnSaltar.addEventListener(n, () => { btnSaltar._abajo = false; }));
 
 // ============================ 4. AUDIO ============================
 const SONIDOS = ['pasos', 'salto', 'carril', 'sirena', 'chorro', 'impacto_agua', 'motor', 'valla', 'cacerola', 'silbato', 'detenido', 'latido', 'fuego', 'dron', 'protesta'];
@@ -363,7 +365,8 @@ const corredores = [0, 1, 2].map(i => ({
   vivo: true, llego: false, salida: 0, quiereSaltar: false, carrilTeclado: null,
 }));
 const estado = {
-  fase: 'inicio',          // inicio | cine | sala | placa | juego | resultado
+  fase: 'sala',            // sala → cine (premisa) → placa → juego → resultado
+  premisaVista: false,     // la premisa se muestra antes de la primera partida de cada sala
   nivel: 0, t: 0, faseT: 0,
   metros: 0, vel: 9, obst: [], proxFila: 30, hitos: 100,
   vehX: 0, apunta: 0, balizas: 0, fuerza: 0, agua: 0, estanque: 1, ruido: 0, flash: 0,
@@ -374,26 +377,38 @@ const vivos = () => corredores.filter(c => c.vivo);
 
 function irA(fase) {
   estado.fase = fase; estado.faseT = 0;
-  $('#inicio').hidden = fase !== 'inicio';
-  $('#cine').hidden = fase !== 'cine'; btnSaltar.hidden = fase !== 'cine';
+  $('#cine').hidden = fase !== 'cine';
   $('#sala').hidden = fase !== 'sala';
   $('#placa').hidden = !(fase === 'placa' || fase === 'resultado');
   $('#hud').hidden = !(fase === 'juego' || fase === 'placa');
   if (fase !== 'juego') $('#sellos').innerHTML = '';
 }
 
-// ---------- inicio y cinemática ----------
-$('#btnInicio').onclick = () => { audio.iniciar(); irA('cine'); estado.cineI = -1; estado.cineT = 0; siguientePlaca(); };
+// ---------- premisa (cinemática): va DESPUÉS de la sala y ANTES del nivel 1; no se puede saltar ----------
+function empezarPremisa() { irA('cine'); estado.cineI = -1; estado.cineT = 0; siguientePlaca(); }
+// segundos que queda cada placa en pantalla, según cuántas palabras hay que leer
+function duracionPlaca(p) {
+  if (p.s) return p.s;
+  const L = CONFIG.lectura, palabras = [p.fecha, p.texto, p.nota].filter(Boolean).join(' ').split(/\s+/).length;
+  return Math.max(L.minimo, L.entrada + palabras / (L.ppm / 60) + L.pausa);
+}
+// *así* → <b class="clave">así</b> (después de escapar el texto)
+const resaltar = s => esc(s).replace(/\*([^*]+)\*/g, '<b class="clave">$1</b>');
 function siguientePlaca() {
   estado.cineI++; estado.cineT = 0;
   const p = CONFIG.cinematica[estado.cineI];
   if (!p) return terminarCine();
   $('#cinePlaca').innerHTML = p.titulo
     ? `<p class="fecha">Plaza Dignidad · Alameda · La Moneda</p><h2 class="marca" style="font-size:clamp(70px,14vw,190px)"><span class="contra">Contra</span><br><span class="presion">presión</span></h2>`
-    : `<p class="fecha">${esc(p.fecha)}</p><p class="texto">${esc(p.texto)}</p>${p.nota ? `<p class="nota">${esc(p.nota)}</p>` : ''}`;
+    : `<p class="fecha">${esc(p.fecha)}</p><p class="texto">${resaltar(p.texto)}</p>${p.nota ? `<p class="nota">${resaltar(p.nota)}</p>` : ''}`;
   // (sin cacerola en la historia: el cacerolazo suena solo durante la carrera)
 }
-function terminarCine() { saltarCine = 0; irA('sala'); pintarPuestos(); pintarQR(); }
+// al terminar la premisa parte el juego (si mientras tanto se fueron los teléfonos, vuelve a la sala)
+function terminarCine() {
+  estado.premisaVista = true;
+  if (puedeSalir()) empezarNivel(0);
+  else { irA('sala'); pintarPuestos(); pintarQR(); }
+}
 
 // ---------- sala ----------
 function pintarPuestos() {
@@ -450,9 +465,14 @@ async function pintarQR() {
   } catch { caja.textContent = 'sin internet para el QR'; }
 }
 $('#btnSortear').onclick = () => sortearPuestos();
-$('#btnNuevaSala').onclick = () => { tacto.cambiarSala(); PUESTOS.forEach(k => { jugadores[k] = null; }); pintarQR(); pintarPuestos(); };
+$('#btnNuevaSala').onclick = () => { estado.premisaVista = false; tacto.cambiarSala(); PUESTOS.forEach(k => { jugadores[k] = null; }); pintarQR(); pintarPuestos(); };
 $('#btnSalir').onclick = () => salirALaCalle();
-function salirALaCalle() { if (!puedeSalir()) return; if (document.activeElement) document.activeElement.blur(); empezarNivel(0); }
+function salirALaCalle() {
+  if (!puedeSalir()) return;
+  if (document.activeElement) document.activeElement.blur();
+  audio.iniciar();
+  if (estado.premisaVista) empezarNivel(0); else empezarPremisa();
+}
 
 // ---------- niveles ----------
 function empezarNivel(n) {
@@ -623,11 +643,7 @@ function actualizar(dt) {
 
   if (e.fase === 'cine') {
     e.cineT += dt;
-    if (e.cineT > CONFIG.cinematica[e.cineI].s) siguientePlaca();
-    const mantiene = teclas.has('Space') || teclas.has('Enter') || btnSaltar._abajo;
-    saltarCine = mantiene ? saltarCine + dt : Math.max(0, saltarCine - dt * 2);
-    $('#saltarAvance').style.strokeDashoffset = 88 * (1 - saltarCine / CONFIG.saltarCinematica);
-    if (saltarCine >= CONFIG.saltarCinematica) terminarCine();
+    if (e.cineT > duracionPlaca(CONFIG.cinematica[e.cineI])) siguientePlaca();
   }
   if (e.fase === 'placa') {
     pintarPlacaNivel();
@@ -1541,7 +1557,7 @@ function cuadro(ahora) {
   actualizar(dt); dibujar(ahora / 1000);
   requestAnimationFrame(cuadro);
 }
-ajustar(); irA('inicio');
+ajustar(); irA('sala'); pintarPuestos(); pintarQR();   // el juego abre directo en la sala con el QR
 setInterval(asignar, 1500);
 tacto.connect().catch(e => { $('#conexion').textContent = 'sin MQTT: ' + (e.message || e); });
 requestAnimationFrame(cuadro);
