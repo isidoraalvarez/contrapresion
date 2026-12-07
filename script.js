@@ -44,10 +44,11 @@ const CONFIG = {
   // Ritmo de lectura de la premisa (no se puede saltar). Cada placa dura:
   //   entrada (lo que tardan en aparecer las líneas) + palabras ÷ (ppm / 60) + pausa antes de la siguiente.
   //   Las frases entran completas con un fundido de 0,3 s y las palabras clave van resaltadas, así se leen de un vistazo.
-  //   A 250 palabras por minuto, una placa de 20 palabras queda ~6 s en pantalla. Toda la premisa dura ~55 s.
-  lectura: { ppm: 250, entrada: 0.5, pausa: 1, minimo: 2.5 },
-  esperaDerrota: 3,           // segundos que se ve "Protesta disuelta" antes de volver a la sala con nuevo sorteo
-  esperaFinal: 12,            // segundos que se ve "Llegaron a La Moneda" antes de volver a la sala con nuevo sorteo
+  //   A 300 palabras por minuto, una placa de 15 palabras queda ~4 s en pantalla. Toda la premisa dura ~30 s.
+  lectura: { ppm: 300, entrada: 0.3, pausa: 0.8, minimo: 2.2 },
+  intentos: 3,                // veces que el grupo puede perder en una partida: al perder se repite el nivel; a la 3.ª, sala con QR nuevo
+  esperaDerrota: 4,           // segundos que se ve "Esta vez no llegaron" antes de repetir el nivel
+  esperaFinal: 10,            // segundos que se ve "Llegaron a La Moneda" o "Se acabaron los intentos" antes de abrir una sala nueva
   esperaSiguiente: 7,         // segundos que se muestran las estrellas antes de pasar al siguiente nivel
   niveles: [
     {
@@ -85,15 +86,15 @@ const CONFIG = {
   // Para fijarla a mano, agrega `s: segundos` a la placa. Las *palabras entre asteriscos* se resaltan en amarillo.
   cinematica: [
     { fecha: 'Santiago de Chile', texto: '*18 de octubre* de 2019' },
-    { fecha: 'Metro de Santiago', texto: 'El pasaje sube *30 pesos*.', nota: 'Estudiantes secundarios *saltan los torniquetes*. En los muros aparece una palabra: *EVADE*.' },
-    { fecha: '25 de octubre de 2019', texto: 'Más de *un millón* de personas en la calle.', nota: 'Una de las marchas más grandes de la historia de Chile. En los carteles: *«No son 30 pesos, son 30 años»*.' },
-    { fecha: 'Plaza Italia → Plaza Dignidad', texto: 'La plaza *cambia de nombre*.', nota: 'Cada tarde llegan *el agua, el gas y las luces*. El carro lanzaaguas se vuelve parte del paisaje.' },
+    { fecha: 'Metro de Santiago', texto: 'El pasaje sube *30 pesos*.', nota: 'Estudiantes *saltan los torniquetes*: *EVADE*.' },
+    { fecha: '25 de octubre de 2019', texto: '*Un millón* de personas en la calle.', nota: '*«No son 30 pesos, son 30 años»*.' },
+    { fecha: 'Plaza Italia → Plaza Dignidad', texto: 'Cada tarde, *el agua y el gas*.', nota: 'El carro lanzaaguas se vuelve parte del paisaje.' },
     // la ironía: de la revuelta por una vida digna al voto por "el orden", y lo que vino después
-    { fecha: 'Unos años después', texto: 'El país que pidió *dignidad* votó por *el orden*.', nota: 'Vueltas que da la vida. Los muros se pintaron de *gris*.' },
-    { fecha: 'Hoy', texto: 'Sube la *bencina*. Se recortan los *beneficios*.', nota: '*Todo va a estar bien.* Eso dicen los carteles.' },
-    { fecha: 'Ahora', texto: '*Tres personas* corren por la Alameda.', nota: '¿Qué hicieron? Mandaron *un meme* burlándose del gobierno.' },
-    { fecha: 'Ahora', texto: 'No es el *crimen del siglo*.', nota: 'Igual viene *el agua* detrás. Si una cae, las otras siguen. *Mientras una llegue, la voz sigue viva.*' },
-    { s: 2.5, titulo: true },
+    { fecha: 'Unos años después', texto: 'El país que pidió *dignidad* votó por *el orden*.', nota: 'Los muros se pintaron de *gris*.' },
+    { fecha: 'Hoy', texto: 'Sube la *bencina*. Se recortan los *beneficios*.', nota: '*Todo va a estar bien*, dicen los carteles.' },
+    { fecha: 'Ahora', texto: '*Tres personas* corren por la Alameda.', nota: '¿Su crimen? *Un meme* contra el gobierno.' },
+    { fecha: 'Ahora', texto: 'Detrás viene *el agua*.', nota: 'Si una cae, las otras siguen. *Mientras una llegue, la voz sigue viva.*' },
+    { s: 2, titulo: true },
   ],
 };
 const COLORES = ['#e8202a', '#3d8bff', '#22c16b'];
@@ -465,7 +466,7 @@ async function pintarQR() {
   } catch { caja.textContent = 'sin internet para el QR'; }
 }
 $('#btnSortear').onclick = () => sortearPuestos();
-$('#btnNuevaSala').onclick = () => { estado.premisaVista = false; tacto.cambiarSala(); PUESTOS.forEach(k => { jugadores[k] = null; }); pintarQR(); pintarPuestos(); };
+$('#btnNuevaSala').onclick = () => nuevaSala();
 $('#btnSalir').onclick = () => salirALaCalle();
 function salirALaCalle() {
   if (!puedeSalir()) return;
@@ -475,9 +476,10 @@ function salirALaCalle() {
 }
 
 // ---------- niveles ----------
-function empezarNivel(n) {
+function empezarNivel(n, reintento = false) {
   estado.nivel = n;
-  if (n === 0) { estado.estrellas = []; estado.estrellasMax = []; }   // partida nueva: las estrellas parten de cero
+  // partida nueva: estrellas e intentos parten de cero (al reintentar un nivel se mantienen)
+  if (n === 0 && !reintento) { estado.estrellas = []; estado.estrellasMax = []; estado.derrotas = 0; }
   const niv = nivelActual();
   Object.assign(estado, { metros: 0, vel: niv.vel[0], obst: [], proxFila: 32, hitos: 100, estanque: 1, recargando: false, gotas: [], particulas: [], agua: 0 });
   // solo corren los ciudadanos que tienen teléfono; los puestos libres no aparecen
@@ -519,15 +521,18 @@ function terminarNivel(ganan) {
   const premio = ['', 'Una estrella', 'Dos estrellas', 'Tres estrellas'][n];
   const motivo = solo ? 'por llegar a la meta' : llegan === 1 ? 'por sobrevivir una persona' : llegan === na ? `por sobrevivir ${na === 2 ? 'las dos' : 'las tres'} personas` : `por sobrevivir ${numero[llegan]} personas`;
   if (ganan) setTimeout(() => sonarEstrellas(n), 450);
-  avisarResultado(ganan, ultimo, n);
+  // al perder se gasta un intento; con 0 intentos se acaba la partida
+  if (!ganan) estado.derrotas = (estado.derrotas || 0) + 1;
+  const quedan = Math.max(0, CONFIG.intentos - (estado.derrotas || 0));
+  avisarResultado(ganan, ultimo, n, quedan);
   if (ganan && ultimo) {
     $('#placa').className = 'capa final';
     $('#placaCaja').innerHTML = `<p class="num">Fin del recorrido</p><h2 class="titulo">Llegaron a La Moneda</h2>${estrellasHTML(n, nMax)}<div class="nombres">${nombres}</div>
       <p class="sub">${frase} Recorrido completo: <b>${total} de ${max}</b> estrellas · ${CONFIG.niveles.map((v, i) => `${esc(v.nombre)} ${'★'.repeat(estado.estrellas[i] || 0)}${'☆'.repeat(Math.max(0, (estado.estrellasMax[i] ?? nMax) - (estado.estrellas[i] || 0)))}`).join(' · ')}</p>
       <p class="det">${total === max ? 'Nadie quedó atrás.' : 'Bastó con que una persona llegara, pero la voz es más fuerte cuando llegan todas.'} Las vallas siguen ahí, los carteles también. La calle sigue hablando.</p>
-      <p class="siguiente">Volviendo a la sala · nuevo sorteo de puestos en <span id="cuentaSig">${CONFIG.esperaFinal}</span></p>`;
-    // fin de la partida ganando: igual que al perder, vuelve sola a la sala y sortea de nuevo los puestos
-    estado.despues = 'salaFinal';
+      <p class="siguiente">Gracias por jugar · sala nueva con otro QR en <span id="cuentaSig">${CONFIG.esperaFinal}</span></p>`;
+    // fin de la partida ganando: se abre una sala nueva con otro QR para el siguiente grupo
+    estado.despues = 'salaNueva';
   } else if (ganan) {
     $('#placa').className = 'capa';
     const sig = CONFIG.niveles[estado.nivel + 1];
@@ -538,34 +543,48 @@ function terminarNivel(ganan) {
       <p class="det">Quienes quedaron fuera vuelven a correr en el siguiente nivel.</p>
       <p class="siguiente">Siguiente nivel: <b>${esc(sig.nombre)}</b> en <span id="cuentaSig">${CONFIG.esperaSiguiente}</span></p>`;
     estado.despues = 'siguiente';
-  } else {
+  } else if (quedan > 0) {
+    // perder con intentos: se repite el mismo nivel, con las mismas personas en los mismos puestos
     $('#placa').className = 'capa disuelta';
     $('#placaCaja').innerHTML = `<p class="num">${esc(niv.nombre)} · ${Math.floor(estado.metros)} de ${niv.meta} m</p><h2 class="titulo">Esta vez no llegaron</h2><div class="nombres">${nombres}</div>
-      <p class="det">El agua alcanzó a ${na === 1 ? 'la persona que corría' : `${na === 2 ? 'las dos' : 'las tres'} personas`} antes de llegar a ${esc(niv.hasta)}. Se vuelve a intentar, juntos.</p>
-      <p class="siguiente">Volviendo a la sala · nuevo sorteo de puestos en <span id="cuentaSig">${Math.ceil(CONFIG.esperaDerrota)}</span></p>`;
-    // perder: de vuelta a la sala y se sortean otra vez los puestos (la partida empieza de nuevo en el nivel 1)
-    estado.despues = 'sala';
+      <p class="det">El agua alcanzó a ${na === 1 ? 'la persona que corría' : `${na === 2 ? 'las dos' : 'las tres'} personas`} antes de llegar a ${esc(niv.hasta)}. ${quedan === 1 ? 'Les queda <b>un intento</b>.' : `Les quedan <b>${quedan} intentos</b>.`}</p>
+      <p class="siguiente">Otro intento en <span id="cuentaSig">${Math.ceil(CONFIG.esperaDerrota)}</span></p>`;
+    estado.despues = 'reintento';
+  } else {
+    // sin intentos: se acaba la partida y se abre una sala nueva con otro QR para el siguiente grupo
+    $('#placa').className = 'capa disuelta';
+    $('#placaCaja').innerHTML = `<p class="num">${esc(niv.nombre)} · ${Math.floor(estado.metros)} de ${niv.meta} m</p><h2 class="titulo">Protesta disuelta</h2><div class="nombres">${nombres}</div>
+      <p class="det">Se acabaron los ${CONFIG.intentos} intentos. El agua ganó esta vez.</p>
+      <p class="siguiente">Gracias por jugar · sala nueva con otro QR en <span id="cuentaSig">${CONFIG.esperaFinal}</span></p>`;
+    estado.despues = 'salaNueva';
   }
 }
 // al terminar un nivel, cada teléfono sabe si su lado ganó o perdió (los ciudadanos y también el POC)
 const FRASES_POC_GANA = ['¿Disfrutas oprimiendo la libertad de expresión de la gente?', 'Veo que disfrutas ejercer tu poder.'];
-function avisarResultado(ganan, ultimo, estrellas) {
+function avisarResultado(ganan, ultimo, estrellas, quedan) {
+  // al terminar la partida (ganada o sin intentos) el teléfono se queda con este mensaje: la pantalla ya se fue a otra sala
+  const fin = (ganan && ultimo) || (!ganan && quedan === 0);
   const poc = ganan
-    ? { gana: false, titulo: 'Perdiste', texto: 'La revolución siempre ganará.' }
-    : { gana: true, titulo: 'Ganaste', texto: FRASES_POC_GANA[Math.floor(Math.random() * FRASES_POC_GANA.length)] };
+    ? { gana: false, titulo: 'Perdiste', texto: 'La revolución siempre ganará.' + (fin ? ' Gracias por jugar.' : '') }
+    : { gana: true, titulo: 'Ganaste', texto: FRASES_POC_GANA[Math.floor(Math.random() * FRASES_POC_GANA.length)] + (fin ? ' Gracias por jugar.' : '') };
   const ciudadanos = ganan
-    ? { gana: true, titulo: ultimo ? '¡Llegaron a La Moneda!' : '¡Llegaron!', texto: `${'★'.repeat(estrellas)} · ${ultimo ? 'Terminaron el recorrido.' : 'El grupo pasa al siguiente nivel.'}` }
-    : { gana: false, titulo: 'Esta vez no llegaron', texto: 'El agua los alcanzó a todos. Vuelven a la sala para un nuevo sorteo.' };
+    ? { gana: true, titulo: ultimo ? '¡Llegaron a La Moneda!' : '¡Llegaron!', texto: `${'★'.repeat(estrellas)} · ${ultimo ? 'Terminaron el recorrido. Gracias por jugar.' : 'El grupo pasa al siguiente nivel.'}` }
+    : quedan > 0
+      ? { gana: false, titulo: 'Esta vez no llegaron', texto: `El agua los alcanzó. ${quedan === 1 ? 'Les queda un intento' : `Les quedan ${quedan} intentos`}: el nivel vuelve a partir.` }
+      : { gana: false, titulo: 'Protesta disuelta', texto: 'Se acabaron los intentos. Gracias por jugar.' };
   ordenar('poc', { resultado: poc });
   ['c1', 'c2', 'c3'].forEach(k => { if (jugadores[k]) ordenar(k, { resultado: ciudadanos }); });
 }
 const estrellasHTML = (n, max = 3) => `<div class="estrellas" aria-label="${n} de ${max} estrellas">${Array.from({ length: max }, (_, i) => i).map(i => `<span class="${i < n ? 'on' : ''}" style="animation-delay:${0.45 + i * 0.3}s">★</span>`).join('')}</div>`;
 function sonarEstrellas(n) { for (let i = 0; i < n; i++) setTimeout(() => audio.tocar('cacerola', 0.75, 0.95 + i * 0.07), i * 300); } // cada estrella, un golpe de olla
 function reanudar(n) { if (!estado.pausa) return; estado.pausa = false; empezarNivel(n); }
-function volverASalaYSortear() {
-  estado.despues = null; estado.pausa = false; estado.estrellas = [];
-  PUESTOS.forEach(k => ordenar(k, { estado: 'corriendo' }));   // los teléfonos (también el POC) dejan la pantalla de resultado
-  irA('sala'); pintarQR(); sortearPuestos();
+// fin de la partida (ganada o sin intentos): sala NUEVA con otro código y otro QR, para que entre el siguiente grupo.
+// Los teléfonos del grupo anterior se quedan en la sala vieja con su mensaje final; para volver a jugar escanean el QR nuevo.
+function nuevaSala() {
+  Object.assign(estado, { despues: null, pausa: false, estrellas: [], estrellasMax: [], derrotas: 0, premisaVista: false });
+  tacto.cambiarSala(); PUESTOS.forEach(k => { jugadores[k] = null; });
+  corredores.forEach((c, i) => { c.nombre = `Ciudadano ${i + 1}`; });
+  irA('sala'); pintarQR(); pintarPuestos();
 }
 function volverASala() { // los teléfonos siguen conectados; se pueden cambiar nombres y puestos antes de salir otra vez
   if (!estado.pausa) return; estado.pausa = false;
@@ -655,11 +674,12 @@ function actualizar(dt) {
       if (el && el.textContent !== String(quedan)) el.textContent = Math.max(1, quedan);
       if (e.faseT > CONFIG.esperaSiguiente) empezarNivel(e.nivel + 1);
     }
-    if (e.despues === 'sala' || e.despues === 'salaFinal') {   // fin de la partida (perder o ganar): sala y sorteo automático
-      const espera = e.despues === 'sala' ? CONFIG.esperaDerrota : CONFIG.esperaFinal;
+    if (e.despues === 'reintento' || e.despues === 'salaNueva') {
+      // reintento: el mismo nivel otra vez · salaNueva: fin de la partida, otro QR para el siguiente grupo
+      const espera = e.despues === 'reintento' ? CONFIG.esperaDerrota : CONFIG.esperaFinal;
       const quedan = Math.max(1, Math.ceil(espera - e.faseT)), el = $('#cuentaSig');
       if (el && el.textContent !== String(quedan)) el.textContent = quedan;
-      if (e.faseT > espera) volverASalaYSortear();
+      if (e.faseT > espera) { if (e.despues === 'reintento') empezarNivel(e.nivel, true); else nuevaSala(); }
     }
   }
 
