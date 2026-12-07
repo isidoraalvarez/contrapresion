@@ -41,7 +41,7 @@ Hoy sube la bencina, se recortan beneficios sociales, recortes en la salud y los
 
 > **Sala.** El juego abre directo aquí. Todos escanean **un solo QR** y escriben su **apodo**. La pantalla sortea los puestos: Ciudadano 1, 2, 3 o POC. Se necesitan **al menos 2 teléfonos**: siempre hay un POC y de 1 a 3 ciudadanos; con dos teléfonos, uno es sí o sí el POC y el otro un ciudadano. **No se puede jugar de a uno**: el botón para salir a la calle queda bloqueado hasta que entren dos teléfonos. Los puestos sin teléfono no corren.
 
-> **Premisa.** Al salir a la calle, unas placas cuentan el contexto: el alza de 30 pesos del Metro, las evasiones, la marcha del 25 de octubre, Plaza Italia que pasa a llamarse Plaza Dignidad. Después viene el giro: el país que pidió dignidad votó por el orden, sube la bencina, se recortan beneficios… y tres personas corren por la Alameda por haber mandado un meme burlándose del gobierno. **No se puede saltar**: todos ven el contexto antes de correr. Para que no pierda la atención dura cerca de un minuto: las frases entran completas, las palabras clave van en amarillo y cada placa dura según cuánto texto tiene. Al terminar parte el nivel 1. Se muestra una vez por sala: si pierden y vuelven a salir, van directo a la carrera.
+> **Premisa.** Al salir a la calle, unas placas cuentan el contexto: el alza de 30 pesos del Metro, las evasiones, la marcha del 25 de octubre, Plaza Italia que pasa a llamarse Plaza Dignidad. Después viene el giro: el país que pidió dignidad votó por el orden, sube la bencina, se recortan beneficios… y tres personas corren por la Alameda por haber mandado un meme burlándose del gobierno. **No se puede saltar**: todos ven el contexto antes de correr. Para que no pierda la atención dura cerca de 35 segundos: frases cortas que entran completas, palabras clave en amarillo y cada placa dura según cuánto texto tiene. Al terminar parte el nivel 1.
 
 > **Carrera.** Avance automático por tres niveles. Cada ciudadano tiene vida propia. si choca con un obstáculo aparece "¡Alcanzado!" y sale de la ronda, pero los demás siguen.
 
@@ -49,11 +49,11 @@ Hoy sube la bencina, se recortan beneficios sociales, recortes en la salud y los
 
   - **Si al menos un ciudadano llega a la meta**, el grupo gana, aparecen las estrellas (una por cada persona que llegó, o 3 si juegan solo dos personas) y, después de una cuenta regresiva, empieza el nivel siguiente. Los ciudadanos que el agua alcanzó en este nivel vuelven a jugar en el siguiente.
 
-> **Si el agua alcanza a todos los ciudadanos antes de la meta**, el grupo pierde, aparece "Esta vez no llegaron" y, a los 3 segundos, el juego vuelve a la sala, sortea de nuevo los puestos y la partida empieza otra vez desde el nivel 1.
+> **Si el agua alcanza a todos los ciudadanos antes de la meta**, el grupo pierde y aparece "Esta vez no llegaron". Cada partida tiene **3 intentos**: tras la primera y la segunda derrota, el mismo nivel vuelve a partir a los pocos segundos, con las mismas personas en los mismos puestos. A la tercera derrota aparece "Protesta disuelta" y la partida se acaba.
 
 > **Cada teléfono sabe si ganó o perdió**, también el del POC. Cuando los ciudadanos llegan, el POC lee "Perdiste · La revolución siempre ganará." Cuando el agua alcanza a todos, el POC lee "Ganaste" y una pregunta incómoda: "¿Disfrutas oprimiendo la libertad de expresión de la gente?" o "Veo que disfrutas ejercer tu poder." Ganar como POC no es un premio: es quedar frente a lo que se hizo.
 
-> **Final.** "Llegaron a La Moneda", con el total de estrellas del recorrido. A los pocos segundos el juego vuelve solo a la sala y sortea de nuevo los puestos, igual que cuando se pierde: al terminar una partida, ganando o perdiendo, siempre hay un sorteo nuevo.
+> **Final.** "Llegaron a La Moneda", con el total de estrellas del recorrido. Cuando la partida termina, ya sea ganando las 3 etapas o gastando los 3 intentos, el juego espera unos segundos y abre una **sala nueva con otro código y otro QR**, para que entre el siguiente grupo. Los teléfonos del grupo anterior se quedan con su mensaje final ("Gracias por jugar"); para volver a jugar, escanean el QR nuevo. Cada sala nueva muestra la premisa otra vez.
 
 ### Personajes
 
